@@ -2,7 +2,7 @@ name: Rust CI
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "main", "claude/project-thread-i9n2n0" ]
   pull_request:
     branches: [ "main" ]
 
