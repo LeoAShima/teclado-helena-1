@@ -18,9 +18,19 @@ O Teclado Helena é um teclado virtual com foco em acessibilidade, que pode ser 
 
 ## 📦 Instalação
 
+### Windows
+
 1. Na página de [Releases](https://github.com/iptsp/teclado-helena/releases/latest), clique em `teclado-helena.msi` para iniciar o download do instalador mais recente.
 
 2. Abra o instalador baixado. Se necessário, permita que o aplicativo faça alterações em seu dispositivo.
+
+### Linux (Ubuntu, Debian e derivados)
+
+1. Baixe o pacote `.deb` e abra-o com a loja de aplicativos do sistema.
+
+2. Clique em Instalar e digite a sua senha. Não é preciso reiniciar o computador.
+
+O layout de teclado do sistema deve ser o português do Brasil (ABNT2).
 
 ## 🖥️ Uso
 
