@@ -52,7 +52,7 @@ jobs:
         exit 0
 
   linux-android:
-    if: ${{ !contains(github.event.head_commit.message, "[windows]") }}
+    if: ${{ !contains(github.event.head_commit.message, '[windows]') }}
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v4
@@ -77,7 +77,7 @@ jobs:
         script: bash e2e/linux.sh
     - name: Screenshots
       if: always()
-      run: for f in *.png; do echo "IMG $f $(convert "$f" -resize 900x -quality 60 jpg:- | base64 -w0)"; done
+      run: for f in *.png shared/*.png; do echo "IMG $(basename $f) $(convert "$f" -resize 900x -quality 60 jpg:- | base64 -w0)"; done
     - uses: actions/upload-artifact@v4
       if: always()
       with:
@@ -97,7 +97,7 @@ jobs:
     - run: sudo apt-get update && sudo apt-get install -y imagemagick
     - name: Start Windows
       run: |
-        cp e2e/sink.ps1 e2e/windows-vm/install.bat oem/
+        cp e2e/sink.ps1 e2e/windows-vm/{install.bat,screenshot.ps1} oem/
         mkdir -p shared storage && chmod 777 shared
         sudo chmod 666 /dev/kvm
         echo "START=$(date +%s)" >> $GITHUB_ENV
@@ -107,8 +107,6 @@ jobs:
     - name: Wait for Windows
       run: |
         for i in $(seq 330); do [ -f shared/dynamic.txt ] && break; sleep 5; done
-        python3 e2e/windows-vm/screenshot.py windows-dynamic.png || true
-        touch shared/next
         for i in $(seq 60); do [ -f shared/typed.txt.ready ] && break; sleep 2; done
         docker logs windows 2>&1 | tail -40 | cut -c1-300
         echo "::notice title=windows-vm::waited $(( $(date +%s) - START ))s $(cat shared/stage.txt shared/tasks.txt shared/typed.txt.ready 2>&1 | tr '\r\n' '  ') disk=$(du -sh storage | cut -f1) http=$(curl -s -m 10 -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/) last=$(docker logs windows 2>&1 | tail -2 | tr '\n' ' ' | tr -d '\033')"
@@ -126,7 +124,7 @@ jobs:
         script: bash e2e/windows-vm/test.sh
     - name: Screenshots
       if: always()
-      run: for f in *.png; do echo "IMG $f $(convert "$f" -resize 900x -quality 60 jpg:- | base64 -w0)"; done
+      run: for f in *.png shared/*.png; do echo "IMG $(basename $f) $(convert "$f" -resize 900x -quality 60 jpg:- | base64 -w0)"; done
     - uses: actions/upload-artifact@v4
       if: always()
       with:
