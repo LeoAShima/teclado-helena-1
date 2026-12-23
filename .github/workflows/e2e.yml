@@ -57,7 +57,7 @@ jobs:
     - run: npm install && npm run build
       working-directory: ./client
     - run: cargo build --release
-    - run: sudo apt-get update && sudo apt-get install -y xvfb xterm openbox xdotool x11-xkb-utils libxkbcommon-x11-0
+    - run: sudo apt-get update && sudo apt-get install -y xvfb xterm openbox xdotool imagemagick x11-xkb-utils libxkbcommon-x11-0
     - run: echo "BOOT=$(date +%s)" >> $GITHUB_ENV
     - uses: reactivecircus/android-emulator-runner@v2
       with:
@@ -67,6 +67,9 @@ jobs:
         profile: Nexus 10
         disable-animations: true
         script: bash e2e/linux.sh
+    - name: Screenshots
+      if: always()
+      run: for f in *.png; do echo "IMG $f $(convert "$f" -resize 900x -quality 60 jpg:- | base64 -w0)"; done
     - uses: actions/upload-artifact@v4
       if: always()
       with:
@@ -97,6 +100,9 @@ jobs:
         for i in $(seq 330); do [ -f shared/typed.txt.ready ] && break; sleep 10; done
         docker logs windows 2>&1 | tail -40 | cut -c1-300
         echo "::notice title=windows-vm::waited $(( $(date +%s) - START ))s $(cat shared/stage.txt shared/tasks.txt shared/typed.txt.ready 2>&1 | tr '\r\n' '  ') disk=$(du -sh storage | cut -f1) http=$(curl -s -m 10 -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/) last=$(docker logs windows 2>&1 | tail -2 | tr '\n' ' ' | tr -d '\033')"
+        cat shared/diag.txt
+        docker exec windows sh -c 'ip -br a; env | grep -iE "net|port"; iptables -t nat -S; curl -s -m 5 -o /dev/null -w "from container: %{http_code}\n" http://172.30.0.2:8080/' || true
+        docker logs windows 2>&1 | grep -vE '^ *[0-9]+[KMG ]' | head -60 | cut -c1-300
         [ -f shared/typed.txt.ready ]
     - uses: reactivecircus/android-emulator-runner@v2
       with:
@@ -106,6 +112,9 @@ jobs:
         profile: Nexus 10
         disable-animations: true
         script: bash e2e/windows-vm/test.sh
+    - name: Screenshots
+      if: always()
+      run: for f in *.png; do echo "IMG $f $(convert "$f" -resize 900x -quality 60 jpg:- | base64 -w0)"; done
     - uses: actions/upload-artifact@v4
       if: always()
       with:
