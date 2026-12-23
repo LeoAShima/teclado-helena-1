@@ -17,10 +17,17 @@ jobs:
       shell: bash
       working-directory: ./client
     - run: cargo build --release
+    - name: Build with the C runtime inside the executable
+      shell: bash
+      run: |
+        mkdir exe && cp target/release/teclado-helena.exe exe/dynamic.exe
+        RUSTFLAGS='-C target-feature=+crt-static' cargo build --release --target-dir target-static
+        cp target-static/release/teclado-helena.exe exe/teclado-helena.exe
+        ls -l exe
     - uses: actions/upload-artifact@v4
       with:
         name: e2e-exe
-        path: target/release/teclado-helena.exe
+        path: exe
     - name: Type in a real Windows desktop
       shell: pwsh
       run: |
@@ -45,6 +52,7 @@ jobs:
         exit 0
 
   linux-android:
+    if: ${{ !contains(github.event.head_commit.message, "[windows]") }}
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v4
@@ -86,6 +94,7 @@ jobs:
       with:
         name: e2e-exe
         path: oem
+    - run: sudo apt-get update && sudo apt-get install -y imagemagick
     - name: Start Windows
       run: |
         cp e2e/sink.ps1 e2e/windows-vm/install.bat oem/
@@ -97,10 +106,13 @@ jobs:
           -v "$PWD/oem:/oem" -v "$PWD/shared:/shared" -v "$PWD/storage:/storage" dockurr/windows
     - name: Wait for Windows
       run: |
-        for i in $(seq 330); do [ -f shared/typed.txt.ready ] && break; sleep 10; done
+        for i in $(seq 330); do [ -f shared/dynamic.txt ] && break; sleep 5; done
+        python3 e2e/windows-vm/screenshot.py windows-dynamic.png || true
+        touch shared/next
+        for i in $(seq 60); do [ -f shared/typed.txt.ready ] && break; sleep 2; done
         docker logs windows 2>&1 | tail -40 | cut -c1-300
         echo "::notice title=windows-vm::waited $(( $(date +%s) - START ))s $(cat shared/stage.txt shared/tasks.txt shared/typed.txt.ready 2>&1 | tr '\r\n' '  ') disk=$(du -sh storage | cut -f1) http=$(curl -s -m 10 -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/) last=$(docker logs windows 2>&1 | tail -2 | tr '\n' ' ' | tr -d '\033')"
-        cat shared/diag.txt
+        cat shared/dynamic.txt shared/diag.txt
         docker exec windows sh -c 'ip -br a; env | grep -iE "net|port"; iptables -t nat -S; curl -s -m 5 -o /dev/null -w "from container: %{http_code}\n" http://172.30.0.2:8080/' || true
         docker logs windows 2>&1 | grep -vE '^ *[0-9]+[KMG ]' | head -60 | cut -c1-300
         [ -f shared/typed.txt.ready ]
