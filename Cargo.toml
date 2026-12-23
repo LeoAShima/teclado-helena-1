@@ -2,6 +2,7 @@
 name = "teclado-helena"
 version = "1.0.1"
 edition = "2024"
+description = "Teclado virtual com foco em acessibilidade"
 build = "build.rs"
 
 [package.metadata.winresource]
