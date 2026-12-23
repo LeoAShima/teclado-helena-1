@@ -24,6 +24,7 @@ async function openPage() {
     adb("shell", "settings put secure immersive_mode_confirmations confirmed");
     adb("shell", "am set-debug-app --persistent com.android.chrome");
     adb("shell", "echo 'chrome --disable-fre --no-first-run --no-default-browser-check' > /data/local/tmp/chrome-command-line");
+    adb("shell", "pm grant com.android.chrome android.permission.POST_NOTIFICATIONS");
     adb("shell", "am force-stop com.android.chrome");
     adb("shell", `am start -n com.android.chrome/com.google.android.apps.chrome.Main -a android.intent.action.VIEW -d ${url}`);
     adb("forward", `tcp:${PORT}`, "localabstract:chrome_devtools_remote");
