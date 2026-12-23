@@ -1,0 +1,68 @@
+name: Lab builds
+
+on:
+  push:
+    branches: [ "claude/project-thread-i9n2n0" ]
+    paths: [ ".github/workflows/lab-builds.yml" ]
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+        - name: combined
+          base: origin/claude/project-thread-i9n2n0
+          merge: origin/claude/project-thread-p8zd0n origin/bugfix/windows-vcruntime
+        - name: vcruntime-only
+          base: origin/bugfix/windows-vcruntime
+          merge: ""
+    defaults:
+      run:
+        shell: bash
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+    - run: |
+        git config user.name lab; git config user.email lab@localhost
+        git checkout --detach ${{ matrix.base }}
+        for b in ${{ matrix.merge }}; do git merge --no-edit $b; done
+        git log --oneline -3
+    - run: dotnet tool install --global wix --version 5.0.2
+    - run: npm install && npm run build
+      working-directory: ./client
+    - run: cargo build --release
+    - run: wix build ../../assets/Package.wxs -o teclado-helena.msi
+      working-directory: ./target/release
+    - uses: actions/upload-artifact@v4
+      with:
+        name: lab-windows-${{ matrix.name }}
+        path: |
+          target/release/*.exe
+          target/release/*.msi
+
+  linux:
+    runs-on: ubuntu-22.04
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+    - run: |
+        git config user.name lab; git config user.email lab@localhost
+        git checkout --detach origin/claude/project-thread-i9n2n0
+        git merge --no-edit origin/claude/project-thread-p8zd0n origin/bugfix/windows-vcruntime
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 22
+    - run: npm install && npm run build && npm test
+      working-directory: ./client
+    - run: rustup update stable && rustup default stable
+    - run: cargo test
+    - run: cargo install cargo-deb --locked
+    - run: cargo deb
+    - uses: actions/upload-artifact@v4
+      with:
+        name: lab-linux-combined
+        path: target/debian/*.deb
